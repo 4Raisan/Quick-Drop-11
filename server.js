@@ -17,7 +17,8 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
-  '.txt': 'text/plain; charset=utf-8'
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8'
 };
 
 // Cache durations (seconds)
@@ -62,19 +63,12 @@ function handler(req, res) {
     return;
   }
 
-  fs.stat(filePath, (err, stats) => {
-    if (err || !stats.isFile()) {
-      // Return 404 for missing files — no SPA fallback
-      res.writeHead(404, { 'Content-Type': 'text/plain' });
-      res.end('Not Found');
-      return;
-    }
-
-    const ext = path.extname(filePath).toLowerCase();
+  function sendStatic(targetPath) {
+    const ext = path.extname(targetPath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
     const cacheDuration = CACHE_DURATIONS[ext] || 0;
 
-    fs.readFile(filePath, (readErr, content) => {
+    fs.readFile(targetPath, (readErr, content) => {
       if (readErr) {
         res.writeHead(500, { 'Content-Type': 'text/plain' });
         res.end('Server Error');
@@ -89,6 +83,30 @@ function handler(req, res) {
         res.end(content);
       }
     });
+  }
+
+  fs.stat(filePath, (err, stats) => {
+    if (!err && stats.isFile()) {
+      sendStatic(filePath);
+      return;
+    }
+
+    // Vercel cleanUrls serves /page from public/page.html. Missing paths stay 404.
+    if (!path.extname(filePath)) {
+      const htmlPath = filePath + '.html';
+      fs.stat(htmlPath, (htmlErr, htmlStats) => {
+        if (htmlErr || !htmlStats.isFile()) {
+          res.writeHead(404, { 'Content-Type': 'text/plain' });
+          res.end('Not Found');
+          return;
+        }
+        sendStatic(htmlPath);
+      });
+      return;
+    }
+
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    res.end('Not Found');
   });
 }
 

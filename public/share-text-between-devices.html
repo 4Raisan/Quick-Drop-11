@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>Share text between devices | Quick Drop 11</title>
+  <meta name="description" content="Paste text or attach a PNG, JPEG, WebP, or PDF on one device. Find it on another with the 4-digit ID. No account. Shares expire after 11 hours.">
+  <link rel="canonical" href="https://quickdrop11.vercel.app/share-text-between-devices">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Quick Drop 11">
+  <meta property="og:title" content="Share text between devices | Quick Drop 11">
+  <meta property="og:description" content="Paste text or attach a PNG, JPEG, WebP, or PDF on one device. Find it on another with the 4-digit ID. No account. Shares expire after 11 hours.">
+  <meta property="og:url" content="https://quickdrop11.vercel.app/share-text-between-devices">
+  <meta property="og:image" content="https://quickdrop11.vercel.app/og.png">
+  <meta property="og:image:alt" content="Quick Drop 11, temporary text, image, and PDF sharing">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Share text between devices | Quick Drop 11">
+  <meta name="twitter:description" content="Paste text or attach a PNG, JPEG, WebP, or PDF on one device. Find it on another with the 4-digit ID. No account. Shares expire after 11 hours.">
+  <meta name="twitter:image" content="https://quickdrop11.vercel.app/og.png">
+  <meta name="twitter:image:alt" content="Quick Drop 11, temporary text, image, and PDF sharing">
+  <meta name="theme-color" content="#0f172a">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Quick Drop 11",
+        "alternateName": "QuickDrop",
+        "url": "https://quickdrop11.vercel.app/share-text-between-devices",
+        "description": "Quick Drop 11 (QuickDrop) shares text between devices from the browser. It also shares a PNG, JPEG, WebP, or PDF up to 5 MB. There is no account and no app to install."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do I share text from a phone to a computer?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "On the phone, open Quick Drop 11, paste the text, and press Share. Note the 4-digit ID. On the computer, open Quick Drop 11 and search that ID, then copy the text."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What can I attach?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "One PNG, JPEG, WebP, or PDF up to 5 MB. Text can be up to 10,000 characters, with or without a file."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Who can read a share?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The feed is public. Anyone who opens the site can view recent shares. The 4-digit ID helps you find one share. It does not hide that share."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css?v=4.2">
+</head>
+<body class="dark-theme">
+  <div class="app-layout">
+    <header class="app-header">
+      <div class="header-container">
+        <a class="brand" href="/">
+          <div class="logo-wrapper">
+            <img class="logo-icon" src="/favicon.svg?v=5" alt="Quick Drop 11" width="40" height="40">
+            <span class="logo-pulse"></span>
+          </div>
+          <div>
+            <p class="brand-title">Quick Drop 11</p>
+            <p class="brand-subtitle">Share text, images &amp; PDFs &bull; Find by 4-digit ID</p>
+          </div>
+        </a>
+        <div class="header-actions">
+          <a class="btn btn-primary" href="/">Share</a>
+          <button id="themeToggle" class="icon-btn" title="Toggle Dark/Light Mode" aria-label="Toggle theme">
+            <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="main-content">
+      <div class="content-container">
+        <article class="card prose">
+          <h1>Share text between devices</h1>
+          <p>Quick Drop 11 (QuickDrop) shares text between devices from the browser. It also shares a PNG, JPEG, WebP, or PDF up to 5 MB. There is no account and no app to install.</p>
+          <h2>Send something to another device</h2>
+          <ol>
+            <li>Open Quick Drop 11 on the device that has the text or file.</li>
+            <li>Type or paste text, up to 10,000 characters, or attach one PNG, JPEG, WebP, or PDF up to 5 MB. You can also drop a file onto the box.</li>
+            <li>Press Share. The share joins the public feed with a 4-digit ID.</li>
+            <li>On the other device, open Quick Drop 11 and search that ID, the text, or the filename. You can also scan the QR code on the share. The code opens this same site with that ID filled in, so the feed can show it.</li>
+            <li>Copy the text, or download the file, on the second device.</li>
+          </ol>
+          <p>This works as a clipboard between a phone and a computer, or between two computers. The other device needs the site open. Quick Drop 11 does not sync an operating-system clipboard in the background.</p>
+          <p>The feed is public, so anyone with the ID, or anyone looking at recent shares, can read the text.</p>
+          <h2>Questions</h2>
+          <div class="faq-list">
+            <div>
+              <h3>How do I share text from a phone to a computer?</h3>
+              <p>On the phone, open Quick Drop 11, paste the text, and press Share. Note the 4-digit ID. On the computer, open Quick Drop 11 and search that ID, then copy the text.</p>
+            </div>
+            <div>
+              <h3>What can I attach?</h3>
+              <p>One PNG, JPEG, WebP, or PDF up to 5 MB. Text can be up to 10,000 characters, with or without a file.</p>
+            </div>
+            <div>
+              <h3>Who can read a share?</h3>
+              <p>The feed is public. Anyone who opens the site can view recent shares. The 4-digit ID helps you find one share. It does not hide that share.</p>
+            </div>
+          </div>
+          <nav class="guide-links" aria-label="About Quick Drop 11">
+            <a href="/what-is-quick-drop-11">What Quick Drop 11 is</a>
+            <a href="/share-text-between-devices" aria-current="page">Share text between devices</a>
+            <a href="/4-digit-code-clipboard">4-digit code clipboard</a>
+            <a href="/11-hour-expiry">How a share expires after 11 hours</a>
+          </nav>
+        </article>
+      </div>
+    </main>
+    <footer class="app-footer">
+      <div class="footer-container">
+        <p class="footer-text guide-footer">Snippets expire after 11 hours. The share box is on the <a href="/">Quick Drop 11</a> home page.</p>
+      </div>
+    </footer>
+  </div>
+  <script src="/guide.js?v=1"></script>
+</body>
+</html>
