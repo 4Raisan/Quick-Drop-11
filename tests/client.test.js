@@ -108,3 +108,20 @@ test('pasted media selects the attachment and keeps typed text intact',async()=>
  input.listeners.paste({clipboardData:{files:[file]},preventDefault(){prevented=true}});
  assert.ok(prevented);assert.equal(app.hooks.getAttachment(),file);assert.equal(input.value,'caption stays');
 });
+
+test('a stale tab can add and cancel its own transfer without losing another tab’s file', async () => {
+  const app = browser(async () => reply(503, {}));
+  const key = 'quickdrop_shared_outbox';
+  const other = {
+    requestId: crypto.randomUUID(), tempId: 'temp_other', createdAt: Date.now(),
+    content: 'other tab', fileInIdb: true, file: { name: 'pending.pdf', size: 5242880 }
+  };
+  app.values.set(key, JSON.stringify([other]));
+  await app.hooks.queueNewText('this tab');
+  await flush();
+  const jobs = JSON.parse(app.values.get(key));
+  assert.equal(jobs.length, 2);
+  assert.deepEqual(jobs[0], other);
+  assert.equal(await app.hooks.deleteTextItem(jobs[1].tempId), true);
+  assert.deepEqual(JSON.parse(app.values.get(key)), [other]);
+});
