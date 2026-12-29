@@ -96,6 +96,16 @@ test('stable pages are indexable HTML with matching structured data', () => {
   assert.doesNotMatch(visible(home) + visible(fs.readFileSync('public/share-text-between-devices.html', 'utf8')), /autocomplete/i);
 });
 
+test('phone layout rules wrap the header, search and share cards', () => {
+  const css = fs.readFileSync('public/style.css', 'utf8');
+  assert.match(css, /\.compact-heading \{[^}]*flex-wrap:\s*wrap/);
+  assert.match(css, /@media \(max-width:640px\) \{[\s\S]*\.share-heading-right \{[^}]*width:\s*100%/);
+  assert.match(css, /@media \(max-width: 640px\) \{[\s\S]*\.search-box \{\s*flex:\s*1 1 100%/);
+  const script = fs.readFileSync('public/script.js', 'utf8');
+  assert.match(script, /indexedDB/);
+  assert.match(script, /fileInIdb/);
+});
+
 test('the local server serves clean page URLs and the sitemap', async () => {
   const robots = await get('/robots.txt');
   assert.equal(robots.status, 200);

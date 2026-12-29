@@ -35,7 +35,7 @@ const reply = (status, body) => ({ ok:status>=200 && status<300, status, json:as
 
 test('offline uploads survive reload and retry with the same request ID', async () => {
   const failing = browser(async () => {throw new Error('offline');});
-  failing.hooks.queueNewText('preserve offline text');
+  await failing.hooks.queueNewText('preserve offline text');
   await flush();
   const key='quickdrop_shared_outbox';
   const jobs=JSON.parse(failing.values.get(key));
@@ -72,7 +72,7 @@ test('deleting during an active upload cannot remove the next queued job', async
     }
     return reply(200,{texts:[],serverTime:Date.now()});
   });
-  app.hooks.queueNewText('first'); app.hooks.queueNewText('second');
+  await app.hooks.queueNewText('first'); await app.hooks.queueNewText('second');
   await flush();
   const jobs=JSON.parse(app.values.get('quickdrop_shared_outbox'));
   assert.equal(await app.hooks.deleteTextItem(jobs[0].tempId),false);
@@ -107,4 +107,21 @@ test('pasted media selects the attachment and keeps typed text intact',async()=>
  let prevented=false;
  input.listeners.paste({clipboardData:{files:[file]},preventDefault(){prevented=true}});
  assert.ok(prevented);assert.equal(app.hooks.getAttachment(),file);assert.equal(input.value,'caption stays');
+});
+
+test('a stale tab can add and cancel its own transfer without losing another tab’s file', async () => {
+  const app = browser(async () => reply(503, {}));
+  const key = 'quickdrop_shared_outbox';
+  const other = {
+    requestId: crypto.randomUUID(), tempId: 'temp_other', createdAt: Date.now(),
+    content: 'other tab', fileInIdb: true, file: { name: 'pending.pdf', size: 5242880 }
+  };
+  app.values.set(key, JSON.stringify([other]));
+  await app.hooks.queueNewText('this tab');
+  await flush();
+  const jobs = JSON.parse(app.values.get(key));
+  assert.equal(jobs.length, 2);
+  assert.deepEqual(jobs[0], other);
+  assert.equal(await app.hooks.deleteTextItem(jobs[1].tempId), true);
+  assert.deepEqual(JSON.parse(app.values.get(key)), [other]);
 });

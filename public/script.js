@@ -61,8 +61,72 @@
   let qrReturnFocus = null;
   let transferShown = false;
 
-  function saveOutbox() {
-    localStorage.setItem(OUTBOX_KEY, JSON.stringify(uploadQueue));
+  const FILE_DB = 'quickdrop11';
+  const FILE_STORE = 'outbox_files';
+
+  function openFileDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) { resolve(null); return; }
+      const request = indexedDB.open(FILE_DB, 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains(FILE_STORE)) request.result.createObjectStore(FILE_STORE);
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function idbRequest(mode, action) {
+    const db = await openFileDb();
+    if (!db) return null;
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(FILE_STORE, mode);
+        const store = tx.objectStore(FILE_STORE);
+        const request = action(store);
+        tx.oncomplete = () => resolve(request.result);
+        tx.onabort = () => reject(tx.error || new Error('Outbox transaction aborted'));
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  function readOutbox() {
+    const jobs = JSON.parse(localStorage.getItem(OUTBOX_KEY) || localStorage.getItem('quickdrop_outbox_v2') || '[]');
+    return Array.isArray(jobs) ? jobs : [];
+  }
+
+  // Each tab owns only its changes. Never replace other tabs' pending transfers.
+  function updateOutbox(requestId, entry) {
+    const update = () => {
+      const jobs = readOutbox().filter(job => job.requestId !== requestId);
+      if (entry) jobs.push(entry);
+      localStorage.setItem(OUTBOX_KEY, JSON.stringify(jobs));
+    };
+    return navigator.locks ? navigator.locks.request(OUTBOX_KEY, update) : update();
+  }
+
+  async function persistTask(task) {
+    const { file, requestId } = task;
+    if (!file || !window.indexedDB) return updateOutbox(requestId, task);
+    await idbRequest('readwrite', store => store.put(file, requestId));
+    try {
+      await updateOutbox(requestId, {
+        ...task, fileInIdb: true,
+        file: { name: file.name, type: file.type, size: file.size || Math.floor(file.base64.length * 3 / 4) }
+      });
+    } catch (error) {
+      await idbRequest('readwrite', store => store.delete(requestId));
+      throw error;
+    }
+  }
+
+  async function forgetTask(task) {
+    await updateOutbox(task.requestId);
+    if (task.file && window.indexedDB) {
+      await idbRequest('readwrite', store => store.delete(task.requestId));
+    }
   }
 
   async function apiFetch(url, options = {}) {
@@ -161,7 +225,7 @@
     }
   }
 
-  function queueNewText(content, file = null) {
+  async function queueNewText(content, file = null) {
     const now = Date.now();
     const requestId = crypto.randomUUID();
     const tempId = 'temp_' + requestId;
@@ -174,20 +238,18 @@
       file: file ? { name: file.name, type: file.type, size: Math.floor(file.base64.length * 3 / 4) } : undefined
     };
 
-    // Add to optimistic map and UI immediately
+    const task = { tempId, content, requestId, createdAt: now, file };
+    try {
+      await persistTask(task);
+    } catch {
+      showToast('Could not save this transfer on your device. Free space or try again.', 'danger');
+      return false;
+    }
+    uploadQueue.push(task);
     pendingOptimisticItems.set(tempId, optimisticItem);
     communityTexts.unshift(optimisticItem);
     renderTexts();
     showToast('Adding to the shared feed...', 'success');
-
-    // Enqueue task for sequential upload
-    uploadQueue.push({ tempId, content, requestId, createdAt: now, file });
-    try { saveOutbox(); } catch (err) {
-      uploadQueue.pop(); pendingOptimisticItems.delete(tempId);
-      communityTexts = communityTexts.filter(t => t.id !== tempId); renderTexts();
-      showToast('Device storage is full; transfer was not queued. Keep the input or select a smaller file.', 'danger');
-      return false;
-    }
     processUploadQueue();
     return true;
   }
@@ -201,6 +263,7 @@
       while (uploadQueue.length) {
         const task = uploadQueue[0];
         try {
+          if (task.file && !task.file.base64) throw new Error('Queued file is still loading');
           if (task.file && !storageMode && window.transferUploads) { const modeResponse = await apiFetch('/api/stats'); if (!modeResponse.ok) throw new Error('Storage unavailable'); storageMode = (await modeResponse.json()).mode; }
           const res = task.file && storageMode === 'community' && window.transferUploads ? await window.transferUploads.share(task) : await apiFetch('/api/texts', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -219,7 +282,8 @@
           uploadQueue.splice(uploadQueue.indexOf(task), 1);
           pendingOptimisticItems.delete(task.tempId);
           communityTexts = communityTexts.filter(t => t.id !== task.tempId);
-          saveOutbox(); setCachedTexts(communityTexts); renderTexts();
+          await forgetTask(task).catch(() => showToast('Could not clear the saved retry on this device.', 'warning'));
+          setCachedTexts(communityTexts); renderTexts();
         } catch (err) {
           storageSuspended = err.code === 'STORAGE_SUSPENDED';
           setConnection(storageSuspended ? 'Storage suspended' : 'Upload waiting to retry');
@@ -238,8 +302,10 @@
     if (isWriting) { showToast('Please wait for the current operation', 'warning'); return false; }
     if (id.startsWith('temp_')) {
       const index = uploadQueue.findIndex(t => t.tempId === id);
-      if (index !== -1) uploadQueue.splice(index, 1);
-      pendingOptimisticItems.delete(id); saveOutbox();
+      if (index === -1) return false;
+      const [task] = uploadQueue.splice(index, 1);
+      await forgetTask(task).catch(() => showToast('Could not clear the saved retry on this device.', 'warning'));
+      pendingOptimisticItems.delete(id);
       communityTexts = communityTexts.filter(t => t.id !== id);
       setCachedTexts(communityTexts); renderTexts(); return true;
     }
@@ -446,7 +512,7 @@
       } catch { showToast('Could not read this file', 'danger'); return; }
       finally { addBtn.disabled = false; }
     }
-    if (!queueNewText(content, file)) return;
+    if (!await queueNewText(content, file)) return;
     clearAttachment();
 
     // Clear input box
@@ -774,16 +840,29 @@
   initTheme();
   communityTexts = getCachedTexts().filter(t => !t.isPending);
   try {
-    const jobs = JSON.parse(localStorage.getItem(OUTBOX_KEY) || (localStorage.getItem('quickdrop_outbox_v2')) || '[]');
+    const jobs = readOutbox();
     if (Array.isArray(jobs)) for (const task of jobs) {
       if (typeof task.content !== 'string' || !/^[a-zA-Z0-9_-]{16,80}$/.test(task.requestId) || !Number.isFinite(task.createdAt)) continue;
-      if (Date.now() - task.createdAt >= EXPIRATION_MS) continue;
+      if (Date.now() - task.createdAt >= EXPIRATION_MS) {
+        forgetTask(task).catch(() => {});
+        continue;
+      }
       uploadQueue.push(task);
       const item = { id: task.tempId, text: task.content, createdAt: task.createdAt, expiresAt: task.createdAt + EXPIRATION_MS, isPending: true, file: task.file ? { name: task.file.name, type: task.file.type } : undefined };
       pendingOptimisticItems.set(task.tempId, item); communityTexts.unshift(item);
     }
   } catch (err) {}
-  processUploadQueue();
+  async function restoreOutboxFiles() {
+    if (!window.indexedDB) return;
+    for (const task of uploadQueue) {
+      if (!task.fileInIdb || task.file?.base64) continue;
+      try {
+        const stored = await idbRequest('readonly', store => store.get(task.requestId));
+        if (stored?.base64) task.file = stored;
+      } catch (err) {}
+    }
+  }
+  restoreOutboxFiles().then(() => processUploadQueue());
   window.addEventListener('online', processUploadQueue);
   setInterval(() => { if (navigator.onLine && uploadQueue.length) processUploadQueue(); }, 15000);
   renderTexts();
