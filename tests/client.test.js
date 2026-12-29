@@ -35,7 +35,7 @@ const reply = (status, body) => ({ ok:status>=200 && status<300, status, json:as
 
 test('offline uploads survive reload and retry with the same request ID', async () => {
   const failing = browser(async () => {throw new Error('offline');});
-  failing.hooks.queueNewText('preserve offline text');
+  await failing.hooks.queueNewText('preserve offline text');
   await flush();
   const key='quickdrop_shared_outbox';
   const jobs=JSON.parse(failing.values.get(key));
@@ -72,7 +72,7 @@ test('deleting during an active upload cannot remove the next queued job', async
     }
     return reply(200,{texts:[],serverTime:Date.now()});
   });
-  app.hooks.queueNewText('first'); app.hooks.queueNewText('second');
+  await app.hooks.queueNewText('first'); await app.hooks.queueNewText('second');
   await flush();
   const jobs=JSON.parse(app.values.get('quickdrop_shared_outbox'));
   assert.equal(await app.hooks.deleteTextItem(jobs[0].tempId),false);
